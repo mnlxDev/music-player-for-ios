@@ -19,4 +19,3 @@ Player de música em SwiftUI (iOS 16+), feito do zero, para instalar no seu iPho
 ## Adicionar músicas
 - **Biblioteca de Música:** toque em "Permitir acesso à biblioteca". Só aparecem faixas baixadas no aparelho e sem DRM.
 - **Arquivos:** use o menu "Importar arquivos" ou copie os arquivos para Arquivos > No meu iPhone > Meu Player.
-# music-player-for-ios

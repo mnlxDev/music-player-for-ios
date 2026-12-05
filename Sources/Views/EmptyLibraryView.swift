@@ -3,7 +3,7 @@ import MediaPlayer
 
 struct EmptyLibraryView: View {
     @EnvironmentObject private var library: LibraryStore
-    @Binding var showImporter: Bool
+    var onImport: () -> Void
 
     var body: some View {
         VStack(spacing: 14) {
@@ -40,7 +40,7 @@ struct EmptyLibraryView: View {
                 }
 
                 Button("Importar arquivos de áudio") {
-                    showImporter = true
+                    onImport()
                 }
                 .buttonStyle(.bordered)
             }

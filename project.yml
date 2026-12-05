@@ -26,6 +26,7 @@ targets:
         UIBackgroundModes:
           - audio
         UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         NSAppleMusicUsageDescription: "O Meu Player precisa de acesso à sua biblioteca de Música para listar e tocar as faixas do iPhone."
     settings:
       base:

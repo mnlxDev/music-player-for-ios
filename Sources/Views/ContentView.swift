@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct ContentView: View {
     @EnvironmentObject private var library: LibraryStore
@@ -14,7 +13,6 @@ struct ContentView: View {
 
     @State private var tab: LibraryTab = .tracks
     @State private var search = ""
-    @State private var showImporter = false
     @State private var showNowPlaying = false
 
     var body: some View {
@@ -29,7 +27,7 @@ struct ContentView: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         Button {
-                            showImporter = true
+                            openImporter()
                         } label: {
                             Label("Importar arquivos", systemImage: "square.and.arrow.down")
                         }
@@ -55,26 +53,34 @@ struct ContentView: View {
                 MiniPlayerView { showNowPlaying = true }
             }
         }
-        .fileImporter(
-            isPresented: $showImporter,
-            allowedContentTypes: [.audio],
-            allowsMultipleSelection: true
-        ) { result in
-            if case .success(let urls) = result {
-                Task { await library.importFiles(urls) }
-            }
-        }
         .sheet(isPresented: $showNowPlaying) {
             NowPlayingView()
                 .environmentObject(player)
                 .presentationDragIndicator(.visible)
+        }
+        .alert(
+            "Importação",
+            isPresented: Binding(
+                get: { library.importMessage != nil },
+                set: { if !$0 { library.importMessage = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(library.importMessage ?? "")
+        }
+    }
+
+    private func openImporter() {
+        AudioImporter.shared.present { urls in
+            Task { await library.importFiles(urls) }
         }
     }
 
     @ViewBuilder
     private var content: some View {
         if library.tracks.isEmpty {
-            EmptyLibraryView(showImporter: $showImporter)
+            EmptyLibraryView(onImport: openImporter)
         } else {
             let tracks = filteredTracks
             switch tab {

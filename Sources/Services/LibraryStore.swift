@@ -9,6 +9,8 @@ final class LibraryStore: ObservableObject {
     @Published private(set) var tracks: [Track] = []
     @Published private(set) var isLoading = false
     @Published private(set) var mediaStatus = MPMediaLibrary.authorizationStatus()
+    /// Resultado da última importação, mostrado ao usuário em um alerta.
+    @Published var importMessage: String?
 
     private static let supportedExtensions: Set<String> = [
         "mp3", "m4a", "aac", "wav", "aif", "aiff", "flac", "alac", "caf"
@@ -125,19 +127,53 @@ final class LibraryStore: ObservableObject {
 
     func importFiles(_ urls: [URL]) async {
         let destination = documentsURL
-        await Task.detached(priority: .userInitiated) {
+        let allowed = Self.supportedExtensions
+
+        let outcome = await Task.detached(priority: .userInitiated) { () -> (copied: Int, errors: [String]) in
             let fm = FileManager.default
+            var copied = 0
+            var errors: [String] = []
+
             for url in urls {
+                let name = url.lastPathComponent
+                guard allowed.contains(url.pathExtension.lowercased()) else {
+                    errors.append("\(name): formato não suportado")
+                    continue
+                }
+
                 let accessed = url.startAccessingSecurityScopedResource()
                 defer { if accessed { url.stopAccessingSecurityScopedResource() } }
 
-                let target = destination.appendingPathComponent(url.lastPathComponent)
-                if fm.fileExists(atPath: target.path) {
-                    try? fm.removeItem(at: target)
+                let target = destination.appendingPathComponent(name)
+                do {
+                    if fm.fileExists(atPath: target.path) {
+                        try fm.removeItem(at: target)
+                    }
+                    if accessed {
+                        try fm.copyItem(at: url, to: target)
+                    } else {
+                        // Cópia temporária entregue pelo seletor: basta mover para a pasta do app.
+                        try fm.moveItem(at: url, to: target)
+                    }
+                    copied += 1
+                } catch {
+                    errors.append("\(name): \(error.localizedDescription)")
                 }
-                try? fm.copyItem(at: url, to: target)
             }
+            return (copied, errors)
         }.value
+
         await reload()
+
+        var lines: [String] = []
+        if outcome.copied > 0 {
+            lines.append(outcome.copied == 1 ? "1 arquivo importado." : "\(outcome.copied) arquivos importados.")
+        }
+        if !outcome.errors.isEmpty {
+            lines.append("Não importados:")
+            lines.append(contentsOf: outcome.errors.prefix(5))
+        }
+        if lines.isEmpty { lines.append("Nenhum arquivo foi selecionado.") }
+        importMessage = lines.joined(separator: "\n")
     }
 }
