@@ -25,6 +25,13 @@ struct MiniPlayerView: View {
                     Spacer(minLength: 8)
 
                     Button {
+                        player.previous()
+                    } label: {
+                        Image(systemName: "backward.fill")
+                            .font(.system(size: 20))
+                            .frame(width: 40, height: 40)
+                    }
+                    Button {
                         player.togglePlayPause()
                     } label: {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")

@@ -21,7 +21,6 @@ final class PlayerManager: ObservableObject {
     private var position = 0
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
-    private var nowPlayingArtwork: MPMediaItemArtwork?
 
     init() {
         configureAudioSession()
@@ -155,7 +154,6 @@ final class PlayerManager: ObservableObject {
     private func load(_ track: Track, autoplay: Bool) {
         currentTrack = track
         currentArtwork = nil
-        nowPlayingArtwork = nil
         currentTime = 0
         duration = track.duration
 
@@ -179,14 +177,11 @@ final class PlayerManager: ObservableObject {
         }
         updateNowPlaying()
 
+        // A capa só é usada dentro do app; não é enviada para a tela de bloqueio.
         Task { [weak self] in
             let image = await ArtworkLoader.shared.image(for: track)
             guard let self, self.currentTrack?.id == track.id else { return }
             self.currentArtwork = image
-            if let image {
-                self.nowPlayingArtwork = Self.makeArtwork(image)
-            }
-            self.updateNowPlaying()
         }
     }
 
@@ -274,17 +269,12 @@ final class PlayerManager: ObservableObject {
         }
     }
 
-    // Também nonisolated: o bloco do MPMediaItemArtwork roda fora da thread principal.
-    nonisolated private static func makeArtwork(_ image: UIImage) -> MPMediaItemArtwork {
-        MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-    }
-
     private func updateNowPlaying() {
         guard let track = currentTrack else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             return
         }
-        var info: [String: Any] = [
+        let info: [String: Any] = [
             MPMediaItemPropertyTitle: track.title,
             MPMediaItemPropertyArtist: track.artist,
             MPMediaItemPropertyAlbumTitle: track.album,
@@ -292,9 +282,6 @@ final class PlayerManager: ObservableObject {
             MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0
         ]
-        if let nowPlayingArtwork {
-            info[MPMediaItemPropertyArtwork] = nowPlayingArtwork
-        }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 }
